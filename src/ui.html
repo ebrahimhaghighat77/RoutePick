@@ -1,0 +1,851 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RoutePick</title>
+<link rel="icon" href="/assets/logo.svg">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #F2F3F6;
+  --surface: #FFFFFF;
+  --surface-2: #F7F8FA;
+  --line: #E2E4EA;
+  --text: #1A1D23;
+  --muted: #5F6674;
+  --faint: #8D93A0;
+  --track: #E9EBF0;
+  --live: #E5484D;
+  --live-soft: rgba(229, 72, 77, .10);
+  --play: #2F6FEB;
+  --play-soft: rgba(47, 111, 235, .10);
+  --good: #2E9E6A;
+  --ok: #C98A12;
+  --bad: #D8453E;
+  --shadow: 0 1px 2px rgba(20, 24, 33, .06), 0 8px 24px rgba(20, 24, 33, .06);
+  --font: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --display: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #1B1D23;
+    --surface: #24272F;
+    --surface-2: #2A2E37;
+    --line: #353944;
+    --text: #ECEEF3;
+    --muted: #A2A8B5;
+    --faint: #767C8A;
+    --track: #323641;
+    --live: #FF5A5F;
+    --live-soft: rgba(255, 90, 95, .13);
+    --play: #5B97FF;
+    --play-soft: rgba(91, 151, 255, .13);
+    --good: #4CC38A;
+    --ok: #E8B44A;
+    --bad: #F0675F;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 30px rgba(0, 0, 0, .25);
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.5 var(--font);
+  font-feature-settings: "tnum";
+  -webkit-font-smoothing: antialiased;
+}
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--play); outline-offset: 2px; border-radius: 6px; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 32px 40px; }
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 22px 0 18px;
+}
+.brand { display: flex; align-items: center; gap: 12px; }
+.logo { flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+.logo img { display: block; width: 100%; height: 100%; transition: transform .2s ease; }
+.logo:hover img { transform: rotate(-6deg) scale(1.05); }
+.title h1 { margin: 0; font: 600 22px/1.2 var(--display); letter-spacing: -.2px; }
+.title p { margin: 2px 0 0; color: var(--muted); }
+.obs { margin-inline-start: auto; display: flex; gap: 22px; color: var(--muted); }
+.obs div { display: grid; line-height: 1.25; }
+.obs span { font-size: 12px; color: var(--faint); }
+.obs b { font-weight: 600; color: var(--text); }
+.actions { display: flex; align-items: center; gap: 16px; }
+.only { display: flex; align-items: center; gap: 8px; color: var(--muted); cursor: pointer; user-select: none; }
+.only input { width: 16px; height: 16px; accent-color: var(--play); margin: 0; }
+.run {
+  height: 40px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform .12s ease, opacity .2s;
+}
+.run:hover { transform: translateY(-1px); }
+.run:active { transform: none; }
+.run:disabled { opacity: .6; cursor: progress; transform: none; }
+
+.status {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 30px;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  margin-bottom: 14px;
+}
+.status .clock { color: var(--faint); }
+.progress { height: 2px; border-radius: 2px; background: var(--track); overflow: hidden; margin: -12px 0 14px; visibility: hidden; }
+.running .progress { visibility: visible; }
+.progress i { display: block; height: 100%; width: 30%; background: var(--play); border-radius: 2px; animation: slide 1.6s ease-in-out infinite; }
+@keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+
+.hero {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 72px 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  margin-bottom: 18px;
+}
+.hero h2 { margin: 0 0 8px; font: 600 30px/1.2 var(--display); letter-spacing: -.4px; }
+.hero p { margin: 0; color: var(--muted); max-width: 56ch; }
+
+.verdicts { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+.verdict {
+  position: relative;
+  padding: 22px 24px 22px 28px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  animation: rise .45s cubic-bezier(.2, .7, .2, 1) both;
+}
+.verdict + .verdict { animation-delay: .08s; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.verdict::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 5px; background: var(--accent); }
+.verdict.live { --accent: var(--live); --soft: var(--live-soft); }
+.verdict.play { --accent: var(--play); --soft: var(--play-soft); }
+.verdict.none { --accent: var(--faint); --soft: var(--surface-2); }
+.kicker { display: flex; align-items: center; gap: 8px; color: var(--accent); font-weight: 600; }
+.kicker .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--soft); }
+.verdict h2 { margin: 6px 0 2px; font: 600 28px/1.15 var(--display); letter-spacing: -.4px; }
+.verdict .via { color: var(--muted); }
+.stats { display: flex; gap: 28px; margin: 18px 0 16px; flex-wrap: wrap; }
+.stat b { display: block; font: 600 30px/1 var(--display); letter-spacing: -.5px; }
+.stat b small { font: 500 14px var(--font); color: var(--muted); margin-inline-start: 3px; letter-spacing: 0; }
+.stat span { color: var(--muted); font-size: 13px; }
+.verdict p { margin: 0 0 8px; color: var(--muted); max-width: 64ch; }
+.verdict p strong { color: var(--text); font-weight: 600; }
+.verdict .alert { color: var(--bad); }
+.copy {
+  display: flex; align-items: center; gap: 10px;
+  margin: 4px 0 10px;
+  padding: 6px 6px 6px 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.copy code { font: 600 15px var(--font); flex: 1; overflow-wrap: anywhere; }
+.copy code.cmd { font: 12.5px Consolas, "Cascadia Code", monospace; font-weight: 400; }
+.copy button {
+  border: 0; border-radius: 8px; padding: 6px 14px; cursor: pointer;
+  background: var(--accent); color: #fff; font-weight: 600;
+}
+.notes { color: var(--faint); margin: -6px 0 14px; }
+.apply { display: grid; gap: 10px; margin-top: 4px; }
+.apply .primary {
+  justify-self: start;
+  height: 36px; padding: 0 18px; border: 0; border-radius: 10px; cursor: pointer;
+  background: var(--accent); color: #fff; font-weight: 600;
+}
+.apply .primary:disabled { opacity: .6; cursor: progress; }
+.pw { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.pw input[type=password] {
+  height: 36px; width: 260px; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2);
+}
+.pw label { display: flex; gap: 6px; align-items: center; color: var(--muted); }
+.pw label input { accent-color: var(--accent); margin: 0; }
+.apply-msg { margin: 0; }
+.apply-msg:empty { display: none; }
+.verdict p.done { color: var(--good); font-weight: 600; margin: 6px 0 0; }
+.route { display: grid; gap: 10px; }
+.route p { margin: 0; }
+.route .primary, .route .ghost {
+  justify-self: start; height: 36px; padding: 0 20px; border-radius: 10px; cursor: pointer; font-weight: 600;
+}
+.route .primary { border: 0; background: var(--accent); color: #fff; }
+.route .ghost { border: 1px solid var(--line); background: transparent; }
+.route .primary:disabled { opacity: .6; cursor: progress; }
+.route details summary { cursor: pointer; color: var(--faint); font-size: 13px; }
+.route details .copy { margin-top: 8px; }
+.mini {
+  font-size: 12px; padding: 0 9px; height: 20px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--play); background: transparent; color: var(--play);
+}
+.mini:hover { background: var(--play-soft); }
+.mini:disabled { opacity: .5; cursor: progress; }
+tr.testing .mini { display: none; }
+.foot { display: flex; justify-content: space-between; gap: 16px; margin-top: 16px; color: var(--faint); font-size: 12.5px; }
+.foot code { font: 12px Consolas, monospace; color: var(--muted); }
+.foot-link { padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; font-size: inherit; }
+.foot-link:hover { color: var(--play); }
+
+.about {
+  width: min(480px, calc(100vw - 32px));
+  padding: 26px 26px 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .35);
+}
+.about::backdrop { background: rgba(10, 12, 16, .45); backdrop-filter: blur(3px); }
+.about[open] { animation: pop .22s cubic-bezier(.2, .7, .2, 1); }
+@keyframes pop { from { opacity: 0; transform: translateY(6px) scale(.98); } }
+.about .x {
+  position: absolute; top: 14px; right: 14px; width: 32px; height: 32px;
+  display: grid; place-items: center; border: 0; border-radius: 8px;
+  background: transparent; color: var(--faint); cursor: pointer;
+}
+.about .x:hover { background: var(--surface-2); color: var(--text); }
+.about-head { display: flex; align-items: center; gap: 14px; }
+.about-head img { width: 60px; height: 60px; }
+.about-head h2 { margin: 0; font: 600 24px/1.15 var(--display); letter-spacing: -.3px; }
+.about-head p { margin: 2px 0 0; color: var(--muted); }
+.lede { margin: 16px 0 4px; color: var(--muted); }
+.about h3 { margin: 18px 0 8px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+.credits { display: grid; gap: 8px; }
+.credit {
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+  border: 1px solid var(--line); border-radius: 12px; color: inherit; text-decoration: none;
+  transition: background .15s, border-color .15s;
+}
+.credit:hover { background: var(--surface-2); border-color: var(--faint); }
+.avatar { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 10px; }
+.avatar.gh { background: var(--text); color: var(--surface); }
+.avatar.gh svg { width: 21px; height: 21px; }
+.avatar.sci { background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+.avatar.sci img { width: 32px; height: 32px; }
+.who { flex: 1; display: grid; line-height: 1.3; }
+.who b { font-weight: 600; }
+.who small { color: var(--faint); font-size: 12.5px; }
+.credit .out { color: var(--faint); }
+.update { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
+.update p { margin: 0; color: var(--muted); }
+.update p.ok { color: var(--good); font-weight: 600; }
+.update p.alert { color: var(--bad); }
+.update .rel { max-height: 120px; overflow: auto; padding-left: 10px; border-left: 2px solid var(--line); white-space: pre-wrap; font-size: 13px; color: var(--muted); }
+.up-actions { display: flex; align-items: center; gap: 14px; }
+.up-actions button { height: 34px; padding: 0 16px; border: 0; border-radius: 9px; background: var(--play); color: #fff; font-weight: 600; cursor: pointer; }
+.up-actions button:disabled { opacity: .6; cursor: progress; }
+.up-actions a { color: var(--play); text-decoration: none; }
+.about-foot { display: flex; gap: 18px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13px; }
+.about-foot a { color: var(--muted); text-decoration: none; }
+.about-foot a:hover, .up-actions a:hover { color: var(--text); }
+
+.links {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+table { width: 100%; border-collapse: collapse; }
+th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--faint);
+  font-size: 12.5px;
+  padding: 14px 10px 10px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+th:first-child, td:first-child { padding-left: 18px; }
+th:last-child, td:last-child { padding-right: 18px; }
+td { padding: 14px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+th.num, td.num { text-align: right; }
+.name b { display: block; font-weight: 600; font-size: 15px; }
+.name .meta { display: flex; gap: 6px; margin-top: 3px; }
+.pill { font-size: 12px; padding: 0 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); }
+.pill.live { background: var(--live-soft); border-color: transparent; color: var(--live); font-weight: 600; }
+.pill.play { background: var(--play-soft); border-color: transparent; color: var(--play); font-weight: 600; }
+.meter { display: grid; grid-template-columns: 80px auto; align-items: center; gap: 8px; }
+.track { position: relative; height: 8px; border-radius: 8px; background: var(--track); }
+.fill { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 8px; background: var(--text); opacity: .85; transition: width .6s cubic-bezier(.2, .7, .2, 1); }
+.up .fill { background: var(--play); opacity: 1; }
+.tick { position: absolute; top: -3px; bottom: -3px; width: 2px; border-radius: 2px; }
+.tick.need { background: var(--live); }
+.tick.min { background: var(--text); opacity: .55; }
+.meter .val b { font-weight: 600; }
+.meter .val span { color: var(--faint); }
+.q { display: inline-flex; align-items: center; gap: 7px; }
+.q::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
+.q.good::before { background: var(--good); }
+.q.ok::before { background: var(--ok); }
+.q.bad::before { background: var(--bad); }
+.q.bad { color: var(--bad); }
+.dim { color: var(--faint); }
+tr.testing td { color: var(--faint); }
+tr.testing .name b::after { content: "Testing…"; margin-inline-start: 10px; font-weight: 500; font-size: 12.5px; color: var(--play); }
+tr.is-live td:first-child, tr.is-play td:first-child { box-shadow: inset 3px 0 0 var(--row); }
+tr.is-live { --row: var(--live); }
+tr.is-play { --row: var(--play); }
+tr.is-live.is-play td:first-child { box-shadow: inset 3px 0 0 var(--live), inset 6px 0 0 var(--play); }
+.legend { display: flex; gap: 18px; padding: 10px 14px; color: var(--faint); font-size: 12.5px; border-top: 1px solid var(--line); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; }
+
+@media (max-width: 980px) {
+  .wrap { padding: 0 16px 32px; }
+  .bar { flex-wrap: wrap; }
+  .obs { margin-inline-start: 0; order: 3; width: 100%; }
+  .verdicts { grid-template-columns: 1fr; }
+  .links { overflow-x: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .verdict, .progress i { animation: none; }
+  .fill, .run { transition: none; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="bar">
+    <div class="brand">
+      <button class="logo" data-about title="About RoutePick" aria-label="About RoutePick"><img src="/assets/logo.svg" alt=""></button>
+      <div class="title">
+        <h1>RoutePick</h1>
+        <p>Pick the right connection before you go live.</p>
+      </div>
+    </div>
+    <div class="obs" id="obs"></div>
+    <div class="actions">
+      <label class="only"><input type="checkbox" id="only"> Only connections that are up now</label>
+      <button class="run" id="run">Run check</button>
+    </div>
+  </header>
+
+  <div class="status" aria-live="polite"><span id="msg">Ready.</span><span class="clock" id="clock"></span></div>
+  <div class="progress" aria-hidden="true"><i></i></div>
+
+  <section class="hero" id="hero">
+    <h2>Check your connections before you go live</h2>
+    <p>RoutePick tests every internet connection for ping, jitter, loss and real upload, then tells you which one to stream on and which one to play on. It takes about 3 minutes. Wi-Fi switches between networks during the check and comes back at the end.</p>
+  </section>
+
+  <section class="verdicts" id="verdicts" hidden></section>
+  <p class="notes" id="notes" hidden></p>
+
+  <section class="links" id="links" hidden>
+    <table>
+      <thead>
+        <tr>
+          <th>Connection</th>
+          <th>Upload, steady / avg</th>
+          <th>Download</th>
+          <th class="num">Ping</th>
+          <th class="num">Jitter</th>
+          <th class="num">Loss</th>
+          <th class="num">VPN</th>
+          <th class="num">Ingest</th>
+          <th class="num">Loaded ping</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="legend">
+      <span><i style="background: var(--play)"></i>Average upload</span>
+      <span><i style="background: var(--text); opacity: .55"></i>Steady upload</span>
+      <span><i style="background: var(--live)"></i>What OBS needs</span>
+    </div>
+  </section>
+
+  <footer class="foot"><span><span id="version"></span> · <button class="foot-link" data-about>About and updates</button></span><span>Name your connections in <code id="config"></code></span></footer>
+</div>
+
+<dialog class="about" id="about" aria-labelledby="about-title">
+  <button class="x" data-close aria-label="Close"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+  <div class="about-head">
+    <img src="/assets/logo.svg" alt="">
+    <div>
+      <h2 id="about-title">RoutePick</h2>
+      <p>Version <span id="about-version"></span></p>
+    </div>
+  </div>
+  <p class="lede">Finds the steadiest connection for your stream and the fastest one for your games. Free and open source under the MIT License.</p>
+  <h3>Made by</h3>
+  <div class="credits">
+    <a class="credit" href="https://github.com/ebrahimhaghighat77" target="_blank" rel="noopener">
+      <span class="avatar gh"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></span>
+      <span class="who"><b>Ebrahim</b><small>github.com/ebrahimhaghighat77</small></span>
+      <span class="out" aria-hidden="true">↗</span>
+    </a>
+    <a class="credit" href="https://github.com/SciDev-Team" target="_blank" rel="noopener">
+      <span class="avatar sci"><img src="/assets/scidev.png" alt=""></span>
+      <span class="who"><b>SciDev Team</b><small>github.com/SciDev-Team</small></span>
+      <span class="out" aria-hidden="true">↗</span>
+    </a>
+  </div>
+  <h3>Updates</h3>
+  <div class="update" id="update" aria-live="polite">
+    <p id="up-msg">RoutePick can check GitHub for a newer version and install it for you.</p>
+    <div class="up-actions"><button id="up-btn" data-step="check">Check for updates</button></div>
+  </div>
+  <div class="about-foot">
+    <a href="https://github.com/ebrahimhaghighat77/RoutePick" target="_blank" rel="noopener">Source code</a>
+    <a href="https://github.com/ebrahimhaghighat77/RoutePick/releases" target="_blank" rel="noopener">All releases</a>
+    <a href="https://scidev.ir/" target="_blank" rel="noopener">scidev.ir</a>
+  </div>
+</dialog>
+
+<script>
+const KIND = { cable: "Cable", usb: "USB", wifi: "Wi-Fi" };
+const $ = (s, el = document) => el.querySelector(s);
+const rows = $("#rows"), run = $("#run"), msg = $("#msg");
+const data = new Map();
+let need = 0, es = null, timer = null, started = 0;
+
+const n0 = v => v == null ? "—" : Math.round(v).toLocaleString("en-US");
+const n1 = v => v == null ? "—" : (Math.round(v * 10) / 10).toLocaleString("en-US");
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const modem = d => ({ name: d.name, op: d.isp || "" });
+const kind = d => d.kind === "wifi" && d.ssid ? `Wi-Fi ${d.ssid}` : KIND[d.kind] || d.kind;
+const grade = (v, ok, bad) => v == null ? "" : v <= ok ? "good" : v <= bad ? "ok" : "bad";
+const clock = () => { const s = Math.round((Date.now() - started) / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+
+function row(d) {
+  let tr = rows.querySelector(`[data-ip="${CSS.escape(d.ip)}"]`);
+  if (!tr) {
+    tr = document.createElement("tr");
+    tr.dataset.ip = d.ip;
+    const m = modem(d);
+    tr.innerHTML = `
+      <td class="name"><b>${esc(m.name)}</b><div class="meta"><span class="pill">${esc(kind(d))}</span>${m.op ? `<span class="pill">${esc(m.op)}</span>` : ""}<span class="tags"></span><span class="act"></span></div></td>
+      <td><div class="meter up"><div class="track"><div class="fill"></div><div class="tick min" hidden></div><div class="tick need" hidden></div></div><div class="val" data-k="up"><span>—</span></div></div></td>
+      <td><div class="meter down"><div class="track"><div class="fill"></div></div><div class="val" data-k="down"><span>—</span></div></div></td>
+      <td class="num" data-k="ping"><span class="dim">—</span></td>
+      <td class="num" data-k="jit"><span class="dim">—</span></td>
+      <td class="num" data-k="loss"><span class="dim">—</span></td>
+      <td class="num" data-k="vpn"><span class="dim">—</span></td>
+      <td class="num" data-k="ingest"><span class="dim">—</span></td>
+      <td class="num" data-k="loaded"><span class="dim">—</span></td>`;
+    rows.append(tr);
+    $("#links").hidden = false;
+    $("#hero").hidden = true;
+  }
+  return tr;
+}
+
+const cell = (tr, k, html) => { tr.querySelector(`[data-k="${k}"]`).innerHTML = html; };
+const q = (v, unit, ok, bad) => v == null ? `<span class="q bad">failed</span>` : `<span class="q ${grade(v, ok, bad)}">${n0(v)}${unit}</span>`;
+
+function fill(tr, d) {
+  tr.classList.remove("testing");
+  $(".act", tr).innerHTML = `<button class="mini" ${gameAttrs(d)} title="Make ${esc(modem(d).name)} the route for games and FConnect">Set for game</button>`;
+  const p = d.dom || {};
+  cell(tr, "up", `<b>${n1(d.up.min)}</b> <span>/ ${n1(d.up.avg)} Mbps</span>`);
+  cell(tr, "down", `<b>${n1(d.down.avg)}</b> <span>Mbps</span>`);
+  cell(tr, "ping", q(p.avg, " ms", 50, 80));
+  cell(tr, "jit", q(p.jitter, " ms", 10, 20));
+  cell(tr, "loss", q(p.loss, "%", 0, 2));
+  cell(tr, "vpn", d.vpn ? q(d.vpn.avg, " ms", 70, 120) : `<span class="dim">—</span>`);
+  cell(tr, "ingest", q(d.ingest?.avg, " ms", 100, 250));
+  cell(tr, "loaded", d.loaded == null ? `<span class="dim">—</span>` : `<span class="q ${grade(d.loaded, 60, 150)}">+${n0(Math.max(0, d.loaded))} ms</span>`);
+}
+
+function scale() {
+  const all = [...data.values()];
+  const upMax = Math.max(8, ...all.map(d => d.up.avg * 1.1));
+  const downMax = Math.max(20, ...all.map(d => d.down.avg * 1.1));
+  const pct = (v, max) => `${Math.min(100, (v / max) * 100)}%`;
+  for (const d of all) {
+    const tr = row(d);
+    $(".up .fill", tr).style.width = pct(d.up.avg, upMax);
+    $(".down .fill", tr).style.width = pct(d.down.avg, downMax);
+    const mn = $(".tick.min", tr), nd = $(".tick.need", tr);
+    mn.hidden = false; mn.style.left = `calc(${pct(d.up.min, upMax)} - 1px)`;
+    if (need) { nd.hidden = false; nd.style.left = `calc(${pct(need, upMax)} - 1px)`; }
+  }
+}
+
+const copyBox = (text, cmd) => `<div class="copy"><code class="${cmd ? "cmd" : ""}">${esc(text)}</code><button data-copy="${esc(text)}">Copy</button></div>`;
+const via = d => `${esc(kind(d))}${modem(d).op ? `, ${esc(modem(d).op)}` : ""}`;
+
+const gameAttrs = (d, alias, ssid) =>
+  `data-game data-ip="${esc(d.ip)}" data-alias="${esc(alias || d.alias)}" data-gw="${esc(d.gw)}" data-name="${esc(modem(d).name)}" data-ssid="${esc(ssid ?? (d.kind === "wifi" ? d.ssid : ""))}"`;
+
+const ROUTE_ERRORS = {
+  cancelled: "Windows didn't get administrator permission, so nothing changed.",
+  failed: "Windows couldn't change the route. Details are in the log.",
+  no_adapter: "That network adapter isn't on this PC any more.",
+  wifi_location: "Turn on Windows Location (Settings, Privacy, Location) so RoutePick can switch Wi-Fi networks.",
+  not_default: "The route changed, but another connection is still preferred. Run the check again.",
+};
+
+function setGameRow(ip) {
+  rows.querySelectorAll("tr").forEach(tr => {
+    tr.classList.toggle("is-play", tr.dataset.ip === ip);
+    tr.querySelector(".pill.play")?.remove();
+  });
+  const tr = rows.querySelector(`[data-ip="${CSS.escape(ip)}"]`);
+  tr && $(".tags", tr).insertAdjacentHTML("beforeend", `<span class="pill play">Game</span>`);
+}
+
+async function applyGame(d) {
+  const route = $("#route"), out = route && $(".apply-msg", route);
+  document.querySelectorAll("[data-game]").forEach(b => (b.disabled = true));
+  msg.textContent = d.ssid ? `Connecting Wi-Fi to ${d.ssid}, then asking Windows for permission…` : "Asking Windows for permission…";
+  let r;
+  try {
+    r = await (await fetch("/route/apply", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ alias: d.alias, ssid: d.ssid || null, gw: d.gw }),
+    })).json();
+  } catch {
+    r = { ok: false, reason: "failed" };
+  }
+  document.querySelectorAll("[data-game]").forEach(b => (b.disabled = false));
+  if (r.ok) {
+    setGameRow(d.ip);
+    msg.textContent = `Games and FConnect now go through ${d.name}.`;
+    if (route) route.innerHTML = `<p class="done">Games and FConnect now go through ${esc(d.name)}.</p>
+      <p>This applies to the ${esc(d.alias)} adapter, so it stays the default whichever network it joins. Undo hands the choice back to Windows.</p>
+      <button class="ghost" data-undo data-alias="${esc(d.alias)}">Undo</button>`;
+    return;
+  }
+  const text = r.reason === "no_profile" ? `Windows has no saved Wi-Fi profile for ${d.ssid}. Connect to it once from the taskbar.`
+    : r.reason === "wifi_connect" ? `Couldn't connect to ${d.ssid}, so nothing changed.`
+    : ROUTE_ERRORS[r.reason] || "Windows couldn't change the route.";
+  msg.textContent = text;
+  if (out) { out.textContent = text; out.classList.add("alert"); }
+}
+
+async function undoGame(b) {
+  b.disabled = true;
+  let r;
+  try {
+    r = await (await fetch("/route/reset", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ alias: b.dataset.alias }) })).json();
+  } catch {
+    r = { ok: false, reason: "failed" };
+  }
+  b.disabled = false;
+  if (r.ok) {
+    rows.querySelectorAll("tr").forEach(tr => { tr.classList.remove("is-play"); tr.querySelector(".pill.play")?.remove(); });
+    $("#route").innerHTML = `<p>Windows picks the route automatically again. Run the check to see which connection it uses.</p>`;
+    msg.textContent = "Route handed back to Windows.";
+  } else {
+    msg.textContent = ROUTE_ERRORS[r.reason] || "Windows couldn't change the route.";
+  }
+}
+
+document.addEventListener("click", e => {
+  const g = e.target.closest("[data-game]");
+  if (g) return applyGame(g.dataset);
+  const u = e.target.closest("[data-undo]");
+  if (u) return undoGame(u);
+});
+
+function tag(ip, cls, text) {
+  const tr = rows.querySelector(`[data-ip="${CSS.escape(ip)}"]`);
+  if (!tr) return;
+  tr.classList.add(cls === "live" ? "is-live" : "is-play");
+  $(".tags", tr).insertAdjacentHTML("beforeend", `<span class="pill ${cls}">${text}</span>`);
+}
+
+function verdict(v) {
+  let live;
+  if (v.stream) {
+    tag(v.stream.ip, "live", "Stream");
+    const bind = v.obs_state === "missing"
+      ? `<p class="alert" data-bind-state>OBS is bound to ${esc(v.bind_ip)}, which no connection has right now, so the stream won't connect.</p>`
+      : v.obs_state === "change" ? `<p data-bind-state>OBS is bound to ${esc(v.bind_ip)} now.</p>`
+      : v.obs_state === "ok" ? `<p data-bind-state>OBS is already bound to this connection.</p>` : "";
+    const apply = v.obs_state && v.obs_state !== "ok"
+      ? `<div class="apply" data-ip="${esc(v.stream.ip)}">
+          <button class="primary" data-apply>Apply to OBS</button>
+          <div class="pw" hidden>
+            <input type="password" autocomplete="off" placeholder="OBS WebSocket password" aria-label="OBS WebSocket password">
+            <label><input type="checkbox" checked> Remember on this PC</label>
+          </div>
+          <p class="apply-msg" aria-live="polite"></p>
+        </div>` : "";
+    live = `<article class="verdict live">
+      <div class="kicker"><span class="dot"></span>Stream on</div>
+      <h2>${esc(modem(v.stream).name)}</h2>
+      <div class="via">${via(v.stream)}</div>
+      <div class="stats">
+        <div class="stat"><b>${n1(v.stream.up.min)}<small>Mbps</small></b><span>steady upload</span></div>
+        <div class="stat"><b>${n1(v.need)}<small>Mbps</small></b><span>OBS needs</span></div>
+        <div class="stat"><b>${n0(v.safe)}<small>kbps</small></b><span>safe video bitrate</span></div>
+      </div>
+      ${v.bloat != null ? `<p class="alert">Your game is on this connection too. A full upload adds ${n0(v.bloat)} ms of ping.</p>` : ""}
+      <p>In OBS, open Settings, Advanced, Network and set <strong>Bind to IP</strong> to:</p>
+      ${copyBox(v.stream.ip)}
+      ${bind}
+      ${apply}
+    </article>`;
+  } else if ((v.notes || []).some(n => n.error === "no_speed_server")) {
+    live = `<article class="verdict none">
+      <div class="kicker"><span class="dot"></span>Stream on</div>
+      <h2>Upload couldn't be measured</h2>
+      <p>RoutePick couldn't reach a speed test server, so it has no upload numbers to compare. Check that you're online and run the check again.</p>
+    </article>`;
+  } else {
+    live = `<article class="verdict none">
+      <div class="kicker"><span class="dot"></span>Stream on</div>
+      <h2>No connection can carry the stream</h2>
+      <p>None had a steady ${n1(v.need * 1.3)} Mbps upload with the stream server reachable. Lower the OBS bitrate or check again in a few minutes.</p>
+    </article>`;
+  }
+  tag(v.game.ip, "play", "Game");
+  const vpn = v.vpn_game ? `<p>Through VPN: <strong>${n0(v.vpn_game.vpn.avg)} ms</strong> to ${esc(v.vpn_game.vpn.name)} on ${esc(modem(v.vpn_game).name)}.</p>` : "";
+  const why = v.join_ssid
+    ? `Your Wi-Fi is on another network now. Apply connects it to <strong>${esc(v.join_ssid)}</strong> and makes it`
+    : `Games and FConnect use Windows' default route, which is <strong>${esc(modem(v.default || {}).name)}</strong> now. Apply makes this connection`;
+  const route = v.join_ssid || v.default
+    ? `<div class="route" id="route">
+        <p>${why} the default route, so games and FConnect use it. Windows asks for administrator permission.</p>
+        <button class="primary" ${gameAttrs(v.game, v.game_alias, v.join_ssid)}>Apply</button>
+        <details><summary>Show the command</summary>${copyBox(v.metric_cmd, true)}</details>
+        <p class="apply-msg" aria-live="polite"></p>
+      </div>`
+    : `<div class="route" id="route"><p>Windows already sends games and FConnect through this connection.</p></div>`;
+  const play = `<article class="verdict play">
+    <div class="kicker"><span class="dot"></span>Play on</div>
+    <h2>${esc(modem(v.game).name)}</h2>
+    <div class="via">${via(v.game)}</div>
+    <div class="stats">
+      <div class="stat"><b>${n0(v.game.dom.avg)}<small>ms</small></b><span>ping</span></div>
+      <div class="stat"><b>${n0(v.game.dom.jitter)}<small>ms</small></b><span>jitter</span></div>
+      <div class="stat"><b>${n0(v.game.dom.loss)}<small>%</small></b><span>packet loss</span></div>
+    </div>
+    ${vpn}${route}
+  </article>`;
+  const box = $("#verdicts");
+  box.innerHTML = live + play;
+  box.hidden = false;
+  const notes = $("#notes");
+  const text = (v.notes || []).map(n => n.error === "location"
+    ? "Turn on Windows Location (Settings, Privacy, Location) so RoutePick can switch Wi-Fi networks."
+    : n.error === "connect" ? `Couldn't join ${n.ssid}, so it wasn't tested.` : "").filter(Boolean);
+  notes.hidden = !text.length;
+  notes.textContent = text.join(" ");
+}
+
+const APPLY_ERRORS = {
+  need_password: "OBS is open and asks for its WebSocket password. You'll find it in OBS under Tools, WebSocket Server Settings.",
+  bad_password: "OBS rejected that password. Check it in OBS under Tools, WebSocket Server Settings.",
+  ws_off: "OBS is open and its WebSocket server is off. Turn it on in OBS under Tools, WebSocket Server Settings, or close OBS and apply again.",
+  ws_error: "RoutePick couldn't reach OBS. Close OBS and apply again.",
+  no_obs: "OBS settings weren't found on this PC.",
+};
+
+async function applyBind(box) {
+  const btn = $("[data-apply]", box), pw = $(".pw", box), out = $(".apply-msg", box);
+  const password = pw.hidden ? "" : $("input[type=password]", pw).value;
+  btn.disabled = true;
+  btn.textContent = "Applying…";
+  out.textContent = "";
+  try {
+    const r = await (await fetch("/obs/bind", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ip: box.dataset.ip, password, remember: $("input[type=checkbox]", pw).checked }),
+    })).json();
+    if (r.ok) {
+      box.closest(".verdict").querySelector("[data-bind-state]")?.remove();
+      box.innerHTML = `<p class="done">OBS will stream from ${esc(box.dataset.ip)}.${r.via === "websocket" ? " It takes effect the next time you start streaming." : ""}</p>`;
+      return;
+    }
+    out.textContent = APPLY_ERRORS[r.reason] || "OBS didn't accept the change.";
+    out.classList.add("alert");
+    if (r.reason === "need_password" || r.reason === "bad_password") {
+      pw.hidden = false;
+      $("input[type=password]", pw).focus();
+    }
+  } catch {
+    out.textContent = "RoutePick couldn't reach OBS. Close OBS and apply again.";
+  }
+  btn.disabled = false;
+  btn.textContent = "Apply to OBS";
+}
+
+$("#verdicts").addEventListener("click", async e => {
+  const a = e.target.closest("[data-apply]");
+  if (a) return applyBind(a.closest(".apply"));
+  const b = e.target.closest("[data-copy]");
+  if (!b) return;
+  await navigator.clipboard.writeText(b.dataset.copy);
+  b.textContent = "Copied";
+  setTimeout(() => (b.textContent = "Copy"), 1500);
+});
+
+$("#verdicts").addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.matches(".pw input[type=password]")) applyBind(e.target.closest(".apply"));
+});
+
+function finish(text) {
+  es?.close();
+  es = null;
+  clearInterval(timer);
+  document.body.classList.remove("running");
+  run.disabled = false;
+  run.textContent = "Run again";
+  msg.textContent = text;
+}
+
+run.addEventListener("click", () => {
+  data.clear();
+  rows.innerHTML = "";
+  $("#verdicts").hidden = true;
+  $("#notes").hidden = true;
+  run.disabled = true;
+  run.textContent = "Checking…";
+  msg.textContent = "Starting…";
+  document.body.classList.add("running");
+  started = Date.now();
+  timer = setInterval(() => ($("#clock").textContent = clock()), 1000);
+  let done = false;
+  es = new EventSource(`/run?current=${$("#only").checked ? 1 : 0}`);
+  es.addEventListener("testing", e => {
+    const d = JSON.parse(e.data);
+    row(d).classList.add("testing");
+    msg.textContent = `Testing ${modem(d).name} over ${kind(d)}…`;
+  });
+  es.addEventListener("tested", e => {
+    const d = JSON.parse(e.data);
+    data.set(d.ip, d);
+    fill(row(d), d);
+    scale();
+  });
+  es.addEventListener("switching", e => {
+    const d = JSON.parse(e.data);
+    msg.textContent = d.back ? `Switching Wi-Fi back to ${d.ssid}…` : `Switching Wi-Fi to ${d.ssid}…`;
+  });
+  es.addEventListener("verdict", e => verdict(JSON.parse(e.data)));
+  es.addEventListener("empty", () => {
+    $("#hero").hidden = false;
+    $("#hero").innerHTML = `<h2>No internet connection found</h2><p>Plug in a cable or USB modem, or join a Wi-Fi network, then run the check again.</p>`;
+  });
+  es.addEventListener("failed", e => {
+    done = true;
+    finish(`The check stopped with an error: ${JSON.parse(e.data).error}. Details are in ${JSON.parse(e.data).log}.`);
+  });
+  es.addEventListener("busy", () => { done = true; finish("A check is already running. Wait for it to finish."); });
+  es.addEventListener("done", () => { done = true; finish(`Check finished in ${clock()}.`); });
+  es.onerror = () => { if (!done) finish("Lost connection to RoutePick. Close this window and open it again."); };
+});
+
+let obsKey = "";
+function showObs(o) {
+  const key = JSON.stringify(o);
+  if (key === obsKey) return;
+  obsKey = key;
+  if (!o) { $("#obs").innerHTML = `<div><span>OBS</span><b>Not found</b></div>`; return; }
+  $("#obs").innerHTML = `
+    <div><span>OBS profile</span><b>${esc(o.profile)}</b></div>
+    <div><span>Bitrate</span><b>${n0(o.video + o.audio)} kbps</b></div>
+    <div><span>Stream server</span><b>${esc(o.ingest || "Not set")}</b></div>`;
+  if (o.need !== need) {
+    need = o.need;
+    if (data.size) scale();
+  }
+}
+
+// OBS saves its profile when its settings window closes, so polling the file keeps this current.
+const refreshObs = () => fetch("/obs").then(r => r.json()).then(showObs).catch(() => {});
+setInterval(refreshObs, 2000);
+window.addEventListener("focus", refreshObs);
+
+const about = $("#about"), upMsg = $("#up-msg"), upBtn = $("#up-btn");
+const UPDATE_ERRORS = {
+  offline: "Couldn't reach GitHub. Check your connection and try again.",
+  no_release: "No release is published on GitHub yet.",
+  rate_limited: "GitHub is limiting requests from your network. Try again in an hour.",
+  failed: "GitHub didn't answer. Try again later.",
+  no_installer: "The latest release has no installer yet. Try again later.",
+  download: "The download stopped. Check your connection and try again.",
+  corrupt: "The download didn't match the release, so nothing was installed. Try again.",
+  busy: "A check is running. Update when it finishes.",
+  up_to_date: "You have the latest version.",
+};
+
+function updateState(text, cls, button, extra = "") {
+  upMsg.className = cls || "";
+  upMsg.textContent = text;
+  $("#update .rel")?.remove();
+  $(".up-actions a", about)?.remove();
+  if (extra) upMsg.insertAdjacentHTML("afterend", extra);
+  upBtn.hidden = !button;
+  if (button) { upBtn.textContent = button.text; upBtn.dataset.step = button.step; upBtn.disabled = false; }
+}
+
+async function post(url) {
+  return (await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })).json();
+}
+
+async function checkUpdate() {
+  upBtn.disabled = true;
+  upBtn.textContent = "Checking…";
+  let r;
+  try { r = await (await fetch("/update/check")).json(); } catch { r = { ok: false, reason: "failed" }; }
+  if (!r.ok) return updateState(UPDATE_ERRORS[r.reason] || UPDATE_ERRORS.failed, "alert", { text: "Try again", step: "check" });
+  if (!r.newer) return updateState(`You have the latest version, ${r.current}.`, "ok", { text: "Check again", step: "check" });
+  const size = r.size ? ` (${n1(r.size / 1048576)} MB)` : "";
+  updateState(`RoutePick ${r.latest} is available. You have ${r.current}.`, "",
+    r.size ? { text: `Update now${size}`, step: "install" } : null,
+    r.notes ? `<div class="rel">${esc(r.notes.trim())}</div>` : "");
+  if (r.page) $(".up-actions", about).insertAdjacentHTML("beforeend", `<a href="${esc(r.page)}" target="_blank" rel="noopener">What's new ↗</a>`);
+}
+
+async function installUpdate() {
+  upBtn.disabled = true;
+  upBtn.textContent = "Downloading…";
+  upMsg.className = "";
+  upMsg.textContent = "Downloading the installer from GitHub…";
+  let r;
+  try { r = await post("/update/install"); } catch { r = { ok: false, reason: "download" }; }
+  if (r.ok) return updateState(`Installing RoutePick ${r.version}. This window closes and the new version opens in a few seconds.`, "ok", null);
+  updateState(UPDATE_ERRORS[r.reason] || UPDATE_ERRORS.failed, r.reason === "up_to_date" ? "ok" : "alert", { text: "Try again", step: "check" });
+}
+
+document.addEventListener("click", e => {
+  if (e.target.closest("[data-about]")) about.showModal();
+  else if (e.target.closest("[data-close]")) about.close();
+  else if (e.target === about) {
+    const b = about.getBoundingClientRect();
+    if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) about.close();
+  }
+  else if (e.target.closest("#up-btn")) upBtn.dataset.step === "install" ? installUpdate() : checkUpdate();
+});
+
+fetch("/info").then(r => r.json()).then(i => {
+  $("#version").textContent = `RoutePick ${i.version}`;
+  $("#about-version").textContent = i.version;
+  $("#config").textContent = i.config;
+  showObs(i.obs);
+}).catch(() => { $("#obs").textContent = "OBS settings not found"; });
+
+</script>
+</body>
+</html>
