@@ -2,6 +2,8 @@
 
 # RoutePick
 
+[![Latest release](https://img.shields.io/github/v/release/ebrahimhaghighat77/RoutePick)](https://github.com/ebrahimhaghighat77/RoutePick/releases/latest) [![Downloads](https://img.shields.io/github/downloads/ebrahimhaghighat77/RoutePick/total)](https://github.com/ebrahimhaghighat77/RoutePick/releases)
+
 Check every internet connection on your PC before you go live, then stream on the one with the steadiest upload and play on the one with the lowest ping.
 
 RoutePick is for streamers who have more than one way online: a cable to a router, a USB modem, a phone, a few Wi-Fi networks. It tests each one and tells you:
@@ -105,6 +107,12 @@ py src\app.py
 ### Releasing
 
 The updater reads the latest release of this repository. Bump `VERSION` in `src/app.py`, build, then publish a release tagged `v<version>` with `dist\RoutePick-Setup-<version>.exe` attached under that exact name.
+
+## Buy me a coffee
+
+If RoutePick helped you, you can say thanks with a coffee in USDT, Litecoin or Bitcoin. No account needed.
+
+<a href="https://scidev.dev/coffee/"><img src="https://raw.githubusercontent.com/SciDev-Team/Sci-Rescue/main/assets/buy-me-a-coffee.png" width="201" alt="Buy me a coffee"></a>
 
 ## Credits
 
